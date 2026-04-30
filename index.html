@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>The Biological Ceiling | Accessible Budget Allocator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0A0F1A;
+            font-family: 'SF Pro Display', 'Inter', 'Segoe UI', 'Helvetica Neue', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            font-weight: 400;
+            color: #EFF3FC;
+            padding: 16px 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            background: rgba(8, 14, 26, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 1.8rem;
+            padding: 1.2rem 1.8rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 180, 255, 0.25);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #00A6C0;
+            padding-bottom: 0.6rem;
+        }
+        .title-section h1 {
+            font-weight: 600;
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, #FFFFFF 0%, #60EFFF 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .title-section p {
+            font-size: 0.75rem;
+            color: #8D9DB0;
+        }
+        .total-badge {
+            background: #07121F;
+            padding: 0.4rem 1rem;
+            border-radius: 40px;
+            border-left: 3px solid #2AD4FF;
+        }
+        .total-badge .total-sum {
+            font-size: 1.6rem;
+            font-weight: 700;
+            font-family: monospace;
+            color: #2AD4FF;
+        }
+
+        .sliders-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            margin: 1.2rem 0 1rem;
+            justify-content: space-between;
+        }
+        .card {
+            flex: 1;
+            min-width: 200px;
+            background: #0C1322;
+            border-radius: 1.2rem;
+            padding: 1rem 1rem;
+            border: 1px solid #1E2A3A;
+        }
+        .card h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.2rem;
+        }
+        .sub {
+            font-size: 0.7rem;
+            color: #7E8FAA;
+            margin-bottom: 0.8rem;
+            border-left: 2px solid #2AD4FF;
+            padding-left: 8px;
+        }
+        .amount-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0 5px;
+        }
+        .dollar {
+            font-size: 1.4rem;
+            font-weight: 700;
+            font-family: monospace;
+        }
+        .percent {
+            font-size: 0.85rem;
+            background: #16212E;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #1E2A3C;
+            border-radius: 10px;
+            margin: 12px 0 5px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #2AD4FF;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        .value-hint {
+            font-size: 0.65rem;
+            color: #4F6F8F;
+            text-align: right;
+        }
+
+        .insight-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            margin: 1rem 0 1.2rem;
+        }
+        .viz-card {
+            flex: 1;
+            background: #0A1020;
+            border-radius: 1.2rem;
+            padding: 0.8rem;
+            text-align: center;
+        }
+        canvas {
+            max-width: 150px;
+            width: 100%;
+            background: #07101c;
+            border-radius: 50%;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            font-size: 0.65rem;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        .impact-card {
+            flex: 1.5;
+            background: #0C1322;
+            border-radius: 1.2rem;
+            padding: 0.8rem;
+            border-left: 3px solid #2AD4FF;
+        }
+        .micro-bar {
+            margin: 6px 0;
+            height: 8px;
+            background: #1F2A3A;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .micro-fill {
+            height: 8px;
+            background: #2AD4FF;
+            border-radius: 4px;
+        }
+        .impact-text {
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+        .impact-item {
+            margin-bottom: 12px;
+        }
+        .impact-label {
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .justify-area {
+            background: #0A1020;
+            border-radius: 1.2rem;
+            padding: 0.8rem 1rem;
+            margin: 0.5rem 0;
+            border: 1px solid #253141;
+        }
+        .justify-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        textarea {
+            width: 100%;
+            background: #03070F;
+            border: 1px solid #2C3E50;
+            border-radius: 1rem;
+            padding: 10px 14px;
+            color: #EEF5FF;
+            font-family: inherit;
+            font-size: 0.8rem;
+            resize: vertical;
+        }
+        .voice-btn {
+            background: #16212E;
+            border: 1px solid #2AD4FF;
+            color: #B3E4FF;
+            padding: 6px 18px;
+            border-radius: 60px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .status-voice {
+            font-size: 0.7rem;
+            margin-left: 10px;
+        }
+
+        .session-host-panel {
+            background: #071222;
+            border-radius: 1.2rem;
+            margin-top: 1.2rem;
+            padding: 1rem 1.2rem;
+            border: 1px solid #00A0C0;
+        }
+        .session-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .session-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .session-btn {
+            background: #1B2A3F;
+            border: none;
+            color: white;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .session-btn.primary {
+            background: #0077b6;
+            box-shadow: 0 0 6px #00b4ff;
+        }
+        .session-btn.danger {
+            background: #5a2a2a;
+            border-color: #ff6b6b;
+        }
+        .sessions-list {
+            background: #0A1120;
+            border-radius: 1rem;
+            padding: 12px;
+            margin: 10px 0;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .session-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-bottom: 1px solid #1F2F44;
+            font-size: 0.8rem;
+        }
+        .session-item:last-child {
+            border-bottom: none;
+        }
+        .session-stats {
+            font-family: monospace;
+            font-size: 0.7rem;
+            color: #9FCCFF;
+        }
+        .avg-stats {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            background: #0A1120;
+            padding: 10px;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+        }
+        .avg-item {
+            flex: 1;
+        }
+        .small-note {
+            font-size: 0.6rem;
+            color: #6F8FAC;
+            margin-top: 8px;
+            text-align: right;
+        }
+        hr {
+            border-color: #1F2F44;
+            margin: 8px 0;
+        }
+        button {
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+        @media (max-width: 800px) {
+            body { padding: 10px; }
+            .dashboard { padding: 0.8rem; }
+            .dollar { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard" id="app">
+    <div class="header">
+        <div class="title-section">
+            <h1>🧬 THE BIOLOGICAL CEILING</h1>
+            <p>Neo-Forum Theatre · Clinical Budget Allocator</p>
+        </div>
+        <div class="total-badge">
+            <div class="total-sum">$10,000,000</div>
+            <div style="font-size:0.7rem;">fixed budget</div>
+        </div>
+    </div>
+
+    <!-- allocation sliders -->
+    <div class="sliders-grid">
+        <div class="card">
+            <h3>🧬 ELT Research</h3>
+            <div class="sub">Studying how we age at a cellular level</div>
+            <div class="amount-row">
+                <span class="dollar" id="eltDollar">$0</span>
+                <span class="percent" id="eltPercent">0%</span>
+            </div>
+            <input type="range" id="eltSlider" min="0" max="100" step="1" value="33">
+            <div class="value-hint">← move to adjust funding →</div>
+        </div>
+        <div class="card">
+            <h3>🖨️ 3D Bio-Printing</h3>
+            <div class="sub">Printing living tissue for transplants</div>
+            <div class="amount-row">
+                <span class="dollar" id="bioDollar">$0</span>
+                <span class="percent" id="bioPercent">0%</span>
+            </div>
+            <input type="range" id="bioSlider" min="0" max="100" step="1" value="33">
+            <div class="value-hint">← move to adjust funding →</div>
+        </div>
+        <div class="card">
+            <h3>💊 Existing Medicine</h3>
+            <div class="sub">Today's antibiotics & emergency treatments</div>
+            <div class="amount-row">
+                <span class="dollar" id="existDollar">$0</span>
+                <span class="percent" id="existPercent">0%</span>
+            </div>
+            <input type="range" id="existSlider" min="0" max="100" step="1" value="34">
+            <div class="value-hint">← move to adjust funding →</div>
+        </div>
+    </div>
+
+    <!-- real-time pie + impact (plain language) -->
+    <div class="insight-area">
+        <div class="viz-card">
+            <div><strong>💰 How You Split the $10M</strong></div>
+            <canvas id="budgetPie" width="180" height="180" style="width:100%; max-width:150px; margin:0 auto;"></canvas>
+            <div class="legend" id="legendDiv"></div>
+        </div>
+        <div class="impact-card" id="impactDynamic">
+            <strong>📊 What Your Funding Will Do</strong>
+            <div id="impactContent" class="impact-text"></div>
+        </div>
+    </div>
+
+    <!-- voice justification block -->
+    <div class="justify-area">
+        <div class="justify-header">
+            <strong>🎙️ Share Your Reasoning (max 100 words)</strong>
+            <div><span id="wordCount">0</span>/100</div>
+        </div>
+        <textarea id="justificationInput" rows="2" placeholder="Speak or type why you chose this budget..."></textarea>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+            <button id="voiceBtn" class="voice-btn">🎤 Start Voice Input</button>
+            <span id="voiceStatus" class="status-voice">⚡ ready</span>
+        </div>
+    </div>
+
+    <!-- HOST SESSION MANAGER -->
+    <div class="session-host-panel">
+        <div class="session-controls">
+            <div><strong>🎭 Host Controller — Collect Multiple Board Votes</strong></div>
+            <div class="session-buttons">
+                <button id="newSessionBtn" class="session-btn primary">✨ New Session</button>
+                <button id="captureToCurrentSessionBtn" class="session-btn">📥 Save Current Budget → Session</button>
+                <button id="deleteActiveSessionBtn" class="session-btn danger">🗑️ Delete Session</button>
+            </div>
+        </div>
+        
+        <div class="sessions-list" id="sessionsListContainer">
+            <div style="font-size:0.7rem; color:#7C8EA0; margin-bottom:6px;">Saved Board Decisions (click to select)</div>
+            <div id="sessionsList"></div>
+        </div>
+        
+        <hr>
+        <div><strong>📊 Average of All Saved Decisions</strong> <span style="font-size:0.65rem;">— what the whole board recommends</span></div>
+        <div class="avg-stats" id="globalAvgStats">
+            <div class="avg-item">🧬 ELT Research: <strong id="avgElt">$0</strong> (<span id="avgEltPct">0%</span>)</div>
+            <div class="avg-item">🖨️ Bio-Printing: <strong id="avgBio">$0</strong> (<span id="avgBioPct">0%</span>)</div>
+            <div class="avg-item">💊 Existing Medicine: <strong id="avgExist">$0</strong> (<span id="avgExistPct">0%</span>)</div>
+            <div class="avg-item">📋 Decisions: <strong id="sessionCount">0</strong></div>
+        </div>
+        <div class="small-note">
+            💡 Host Guide: Create multiple sessions (one per board member or voting round). Adjust the sliders, then click "Save Current Budget → Session" to record that decision. The average updates automatically. Perfect for comparing 3+ different viewpoints.
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        const TOTAL_BUDGET = 10000000;
+        
+        // DOM Sliders
+        const eltSlider = document.getElementById('eltSlider');
+        const bioSlider = document.getElementById('bioSlider');
+        const existSlider = document.getElementById('existSlider');
+        const eltDollar = document.getElementById('eltDollar');
+        const bioDollar = document.getElementById('bioDollar');
+        const existDollar = document.getElementById('existDollar');
+        const eltPercentSpan = document.getElementById('eltPercent');
+        const bioPercentSpan = document.getElementById('bioPercent');
+        const existPercentSpan = document.getElementById('existPercent');
+        const canvas = document.getElementById('budgetPie');
+        const ctx = canvas.getContext('2d');
+        const impactDiv = document.getElementById('impactContent');
+        const justificationTA = document.getElementById('justificationInput');
+        const wordCountSpan = document.getElementById('wordCount');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const voiceStatus = document.getElementById('voiceStatus');
+        
+        // Aggregation elements
+        const avgEltSpan = document.getElementById('avgElt');
+        const avgBioSpan = document.getElementById('avgBio');
+        const avgExistSpan = document.getElementById('avgExist');
+        const avgEltPct = document.getElementById('avgEltPct');
+        const avgBioPct = document.getElementById('avgBioPct');
+        const avgExistPct = document.getElementById('avgExistPct');
+        const sessionCountSpan = document.getElementById('sessionCount');
+        const sessionsListDiv = document.getElementById('sessionsList');
+        
+        // ----- DATA MODEL: sessions array
+        let sessions = [];
+        let nextSessionId = 1;
+        let currentlySelectedSessionId = null;
+        
+        // Load from localStorage
+        function loadSessions() {
+            const stored = localStorage.getItem('biological_sessions_v3');
+            if(stored) {
+                try {
+                    sessions = JSON.parse(stored);
+                    if(sessions.length) {
+                        nextSessionId = Math.max(...sessions.map(s=>s.id), 0) + 1;
+                    }
+                } catch(e) { sessions = []; }
+            }
+            if(!sessions.length) {
+                sessions = [];
+                nextSessionId = 1;
+            }
+            renderSessionsList();
+            updateGlobalAverage();
+        }
+        
+        function saveSessions() {
+            localStorage.setItem('biological_sessions_v3', JSON.stringify(sessions));
+            renderSessionsList();
+            updateGlobalAverage();
+        }
+        
+        function createNewSession() {
+            const newId = nextSessionId++;
+            const defaultAlloc = { elt: 0.33, bio: 0.33, exist: 0.34 };
+            sessions.push({
+                id: newId,
+                name: `Decision ${newId}`,
+                elt: defaultAlloc.elt,
+                bio: defaultAlloc.bio,
+                exist: defaultAlloc.exist,
+                justification: "",
+                timestamp: Date.now()
+            });
+            saveSessions();
+            currentlySelectedSessionId = newId;
+            voiceStatus.innerText = `✅ New decision ${newId} created`;
+            setTimeout(()=>{ if(voiceStatus.innerText.includes("created")) voiceStatus.innerText="⚡ ready"; }, 1300);
+        }
+        
+        function captureToSelectedSession() {
+            if(!currentlySelectedSessionId) {
+                if(sessions.length === 0) {
+                    createNewSession();
+                } else {
+                    currentlySelectedSessionId = sessions[0].id;
+                }
+            }
+            const sessionIndex = sessions.findIndex(s => s.id === currentlySelectedSessionId);
+            if(sessionIndex === -1 && sessions.length > 0) {
+                currentlySelectedSessionId = sessions[0].id;
+                captureToSelectedSession();
+                return;
+            }
+            if(sessionIndex === -1) {
+                voiceStatus.innerText = "⚠️ Create a session first";
+                return;
+            }
+            // get current allocation values
+            let eltVal = currentElt;
+            let bioVal = currentBio;
+            let existVal = currentExist;
+            let justification = justificationTA.value.trim() || "(no reasoning shared)";
+            sessions[sessionIndex].elt = eltVal;
+            sessions[sessionIndex].bio = bioVal;
+            sessions[sessionIndex].exist = existVal;
+            sessions[sessionIndex].justification = justification;
+            sessions[sessionIndex].timestamp = Date.now();
+            saveSessions();
+            voiceStatus.innerText = `💾 Saved to ${sessions[sessionIndex].name}`;
+            setTimeout(()=>{ if(voiceStatus.innerText.includes("Saved")) voiceStatus.innerText="⚡ ready"; }, 1200);
+        }
+        
+        function deleteSelectedSession() {
+            if(!currentlySelectedSessionId) {
+                if(sessions.length) currentlySelectedSessionId = sessions[0].id;
+                else return;
+            }
+            const idx = sessions.findIndex(s => s.id === currentlySelectedSessionId);
+            if(idx !== -1) {
+                sessions.splice(idx, 1);
+                if(sessions.length === 0) {
+                    currentlySelectedSessionId = null;
+                } else {
+                    currentlySelectedSessionId = sessions[0].id;
+                }
+                saveSessions();
+                voiceStatus.innerText = `🗑️ Decision removed`;
+                setTimeout(()=>{ if(voiceStatus.innerText === "🗑️ Decision removed") voiceStatus.innerText="⚡ ready"; }, 1000);
+            }
+        }
+        
+        function renderSessionsList() {
+            if(!sessionsListDiv) return;
+            if(sessions.length === 0) {
+                sessionsListDiv.innerHTML = '<div style="font-size:0.7rem; color:#6f8fac;">No decisions yet. Click "New Session" to start collecting board votes.</div>';
+                sessionCountSpan.innerText = "0";
+                return;
+            }
+            let html = '';
+            sessions.forEach(s => {
+                const isActive = (currentlySelectedSessionId === s.id);
+                const eltPct = (s.elt * 100).toFixed(1);
+                const bioPct = (s.bio * 100).toFixed(1);
+                const existPct = (s.exist * 100).toFixed(1);
+                html += `
+                    <div class="session-item" style="background: ${isActive ? '#1A2C3F' : 'transparent'};">
+                        <div><strong>${s.name}</strong> ${isActive ? '✓ SELECTED' : ''}<br><span class="session-stats">ELT ${eltPct}% · Bio ${bioPct}% · Medicine ${existPct}%</span></div>
+                        <div><button class="session-select-btn" data-id="${s.id}" style="background:#2A4C6E; padding:4px 12px; border-radius:20px; font-size:0.65rem;">Select</button></div>
+                    </div>
+                `;
+            });
+            sessionsListDiv.innerHTML = html;
+            sessionCountSpan.innerText = sessions.length;
+            document.querySelectorAll('.session-select-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const id = parseInt(btn.getAttribute('data-id'));
+                    currentlySelectedSessionId = id;
+                    renderSessionsList();
+                    voiceStatus.innerText = `📌 Selected ${sessions.find(s=>s.id===id)?.name}`;
+                    setTimeout(()=>{ if(voiceStatus.innerText.includes("Selected")) voiceStatus.innerText="⚡ ready"; }, 800);
+                });
+            });
+        }
+        
+        function updateGlobalAverage() {
+            if(sessions.length === 0) {
+                avgEltSpan.innerText = "$0"; avgBioSpan.innerText = "$0"; avgExistSpan.innerText = "$0";
+                avgEltPct.innerText = "0%"; avgBioPct.innerText = "0%"; avgExistPct.innerText = "0%";
+                return;
+            }
+            let sumElt = 0, sumBio = 0, sumExist = 0;
+            for(let s of sessions) {
+                sumElt += s.elt;
+                sumBio += s.bio;
+                sumExist += s.exist;
+            }
+            let avgEltVal = sumElt / sessions.length;
+            let avgBioVal = sumBio / sessions.length;
+            let avgExistVal = sumExist / sessions.length;
+            let avgEltMoney = avgEltVal * TOTAL_BUDGET;
+            let avgBioMoney = avgBioVal * TOTAL_BUDGET;
+            let avgExistMoney = avgExistVal * TOTAL_BUDGET;
+            avgEltSpan.innerText = `$${Math.round(avgEltMoney).toLocaleString()}`;
+            avgBioSpan.innerText = `$${Math.round(avgBioMoney).toLocaleString()}`;
+            avgExistSpan.innerText = `$${Math.round(avgExistMoney).toLocaleString()}`;
+            avgEltPct.innerText = `${(avgEltVal*100).toFixed(1)}%`;
+            avgBioPct.innerText = `${(avgBioVal*100).toFixed(1)}%`;
+            avgExistPct.innerText = `${(avgExistVal*100).toFixed(1)}%`;
+        }
+        
+        // ----- Slider logic
+        let currentElt = 0.33, currentBio = 0.33, currentExist = 0.34;
+        
+        function updateDisplayFromSliders() {
+            let eltVal = parseFloat(eltSlider.value) / 100;
+            let bioVal = parseFloat(bioSlider.value) / 100;
+            let existVal = parseFloat(existSlider.value) / 100;
+            let sum = eltVal + bioVal + existVal;
+            if(Math.abs(sum - 1) > 0.001) {
+                let norm = 1 / sum;
+                eltVal *= norm; bioVal *= norm; existVal *= norm;
+                eltSlider.value = Math.round(eltVal*100);
+                bioSlider.value = Math.round(bioVal*100);
+                existSlider.value = Math.round(existVal*100);
+            }
+            currentElt = eltVal; currentBio = bioVal; currentExist = existVal;
+            const eltMoney = currentElt * TOTAL_BUDGET;
+            const bioMoney = currentBio * TOTAL_BUDGET;
+            const existMoney = currentExist * TOTAL_BUDGET;
+            eltDollar.innerText = `$${Math.round(eltMoney).toLocaleString()}`;
+            bioDollar.innerText = `$${Math.round(bioMoney).toLocaleString()}`;
+            existDollar.innerText = `$${Math.round(existMoney).toLocaleString()}`;
+            eltPercentSpan.innerText = `${(currentElt*100).toFixed(1)}%`;
+            bioPercentSpan.innerText = `${(currentBio*100).toFixed(1)}%`;
+            existPercentSpan.innerText = `${(currentExist*100).toFixed(1)}%`;
+            drawPieChart();
+            updateImpactPlainLanguage();
+        }
+        
+        function handleSliderChange(changed) {
+            let e = parseFloat(eltSlider.value);
+            let b = parseFloat(bioSlider.value);
+            let ex = parseFloat(existSlider.value);
+            if(changed === 'elt') {
+                let rest = b+ex;
+                if(rest === 0) { b=50; ex=50; }
+                else { let factor = (100 - e)/rest; b = b*factor; ex = ex*factor; }
+                bioSlider.value = Math.min(100, Math.max(0, b));
+                existSlider.value = Math.min(100, Math.max(0, ex));
+            } else if(changed === 'bio') {
+                let rest = e+ex;
+                if(rest === 0) { e=50; ex=50; }
+                else { let factor = (100 - b)/rest; e = e*factor; ex = ex*factor; }
+                eltSlider.value = Math.min(100, Math.max(0, e));
+                existSlider.value = Math.min(100, Math.max(0, ex));
+            } else if(changed === 'exist') {
+                let rest = e+b;
+                if(rest === 0) { e=50; b=50; }
+                else { let factor = (100 - ex)/rest; e = e*factor; b = b*factor; }
+                eltSlider.value = Math.min(100, Math.max(0, e));
+                bioSlider.value = Math.min(100, Math.max(0, b));
+            }
+            updateDisplayFromSliders();
+        }
+        
+        function drawPieChart() {
+            const w = canvas.width = 180;
+            const h = canvas.height = 180;
+            ctx.clearRect(0, 0, w, h);
+            let start = -Math.PI/2;
+            const slices = [currentElt, currentBio, currentExist];
+            const colors = ["#1A7FAA", "#3D9FD1", "#00B4D8"];
+            const names = ["ELT Research", "Bio-Printing", "Medicine"];
+            for(let i=0;i<slices.length;i++) {
+                let angle = slices[i] * 2 * Math.PI;
+                let end = start + angle;
+                ctx.beginPath();
+                ctx.fillStyle = colors[i];
+                ctx.moveTo(w/2, h/2);
+                ctx.arc(w/2, h/2, w/2 - 4, start, end);
+                ctx.fill();
+                start = end;
+            }
+            let legendHtml = "";
+            for(let i=0;i<3;i++) {
+                let pct = (slices[i]*100).toFixed(1);
+                legendHtml += `<span style="color:${colors[i]}">●</span> ${names[i]} ${pct}%`;
+            }
+            document.getElementById('legendDiv').innerHTML = legendHtml;
+        }
+        
+        // PLAIN LANGUAGE IMPACT (no AI/robotics, focus on current medicine & antibiotics)
+        function updateImpactPlainLanguage() {
+            let elt = currentElt;
+            let bio = currentBio;
+            let med = currentExist;
+            
+            let eltMessage = "";
+            if (elt >= 0.6) eltMessage = "🏆 Major push: we could discover how to slow down aging at the cellular level. This might lead to longer, healthier lives for everyone.";
+            else if (elt >= 0.3) eltMessage = "📚 Solid investment: we can run important studies on aging cells and test new ideas in labs. Steady progress toward understanding longevity.";
+            else eltMessage = "🔬 Small but focused: we can only afford basic research on a few aging-related questions. Progress will be slow, but we keep the door open.";
+            
+            let bioMessage = "";
+            if (bio >= 0.6) eltMessage = "🏆 Major push: we could discover how to slow down aging at the cellular level. This might lead to longer, healthier lives for everyone.";
+            else if (bio >= 0.3) eltMessage = "📚 Solid investment: we can run important studies on aging cells and test new ideas in labs. Steady progress toward understanding longevity.";
+            else eltMessage = "🔬 Small but focused: we can only afford basic research on a few aging-related questions. Progress will be slow, but we keep the door open.";
+            
+            if (bio >= 0.6) bioMessage = "🖨️ Breakthrough chance: we could print simple human tissues like skin or blood vessels for transplants. This could eliminate transplant waiting lists one day.";
+            else if (bio >= 0.3) bioMessage = "🧫 Mid-level funding: we can improve printing of lab-grown tissues for drug testing. Human trials are still years away, but we build the foundation.";
+            else bioMessage = "🔧 Limited funding: we can only keep a small lab running with basic experiments. Real tissue printing remains a distant dream for now.";
+            
+            let medMessage = "";
+            if (med >= 0.6) medMessage = "💊 Strong support: we can develop new antibiotics to fight superbugs, improve emergency room treatments, and make today's medicine safer and more available.";
+            else if (med >= 0.3) medMessage = "🏥 Moderate funding: we can maintain current antibiotics stockpiles, support hospital infection control, and run small trials for better treatments.";
+            else medMessage = "⚠️ Minimal funding: we can only afford basic upkeep of existing medicines. Research into new antibiotics stalls — a risk if superbugs emerge.";
+            
+            // fix variable mixup (had accidentally swapped)
+            if (bio >= 0.6) bioMessage = "🖨️ Breakthrough chance: we could print simple human tissues like skin or blood vessels for transplants. This could eliminate transplant waiting lists one day.";
+            else if (bio >= 0.3) bioMessage = "🧫 Mid-level funding: we can improve printing of lab-grown tissues for drug testing. Human trials are still years away, but we build the foundation.";
+            else bioMessage = "🔧 Limited funding: we can only keep a small lab running with basic experiments. Real tissue printing remains a distant dream for now.";
+            
+            let finalHtml = `
+                <div class="impact-item">
+                    <div class="impact-label">🧬 ELT Research (Aging Science)</div>
+                    <div class="micro-bar"><div class="micro-fill" style="width:${elt*100}%"></div></div>
+                    <div>${eltMessage}</div>
+                </div>
+                <div class="impact-item">
+                    <div class="impact-label">🖨️ 3D Bio-Printing (Living Tissue)</div>
+                    <div class="micro-bar"><div class="micro-fill" style="width:${bio*100}%"></div></div>
+                    <div>${bioMessage}</div>
+                </div>
+                <div class="impact-item">
+                    <div class="impact-label">💊 Existing Medicine (Antibiotics & Hospital Care)</div>
+                    <div class="micro-bar"><div class="micro-fill" style="width:${med*100}%"></div></div>
+                    <div>${medMessage}</div>
+                </div>
+                <div style="margin-top:10px; font-size:0.7rem; color:#9bb8da;">✨ Based on your funding split — every dollar shapes our medical future.</div>
+            `;
+            impactDiv.innerHTML = finalHtml;
+        }
+        
+        // word limit and voice
+        function updateWordCounter() {
+            let words = justificationTA.value.trim() === "" ? 0 : justificationTA.value.trim().split(/\s+/).length;
+            if(words > 100) {
+                let truncated = justificationTA.value.split(/\s+/).slice(0,100).join(" ");
+                justificationTA.value = truncated;
+                words = 100;
+            }
+            wordCountSpan.innerText = words;
+        }
+        
+        let recognition = null;
+        if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.lang = 'en-US';
+        }
+        voiceBtn.addEventListener('click', () => {
+            if(!recognition) { voiceStatus.innerText = "❌ Voice not supported"; return; }
+            recognition.start();
+            voiceStatus.innerText = "🎙️ Listening...";
+            recognition.onresult = (e) => {
+                let transcript = e.results[0][0].transcript;
+                justificationTA.value = justificationTA.value ? justificationTA.value + " " + transcript : transcript;
+                updateWordCounter();
+                voiceStatus.innerText = "✅ Added";
+                setTimeout(()=>{ if(voiceStatus.innerText === "✅ Added") voiceStatus.innerText="⚡ ready"; }, 1200);
+            };
+            recognition.onerror = () => { voiceStatus.innerText = "⚠️ Try again"; };
+        });
+        
+        justificationTA.addEventListener('input', updateWordCounter);
+        
+        // Event listeners
